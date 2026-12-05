@@ -30,7 +30,7 @@ jobs:
       # so `actions: write` must be granted here or the run fails at graph
       # validation (startup_failure).
       actions: write
-    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@2250f81d3f94cc1d2906f06dc1ab9d0c2cdfacbd # v1.73.1
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@e9eed161ab0747d92742d4191935b1416973d479 # v1.74.0
     with:
       osv_scan: true
       markdown_lint: false

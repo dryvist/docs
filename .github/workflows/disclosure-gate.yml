@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: JacobPEvans/.github/.github/workflows/_disclosure-gate.yml@2250f81d3f94cc1d2906f06dc1ab9d0c2cdfacbd # v1.73.1
+    uses: JacobPEvans/.github/.github/workflows/_disclosure-gate.yml@e9eed161ab0747d92742d4191935b1416973d479 # v1.74.0
     secrets:
       GITLEAKS_PRIVATE_CONFIG: ${{ secrets.GITLEAKS_PRIVATE_CONFIG }}
       GITLEAKS_LICENSE_KEY: ${{ secrets.GITLEAKS_LICENSE_KEY }}
