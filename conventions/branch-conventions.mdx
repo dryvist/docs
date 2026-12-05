@@ -1,46 +1,12 @@
 ---
 title: "Branch conventions"
-description: "Every repo names branches with Conventional Branch short types (`feat/<name>`, never `feature/<name>`); git-flow repos add `hotfix/*` and the release-please branch."
+description: "Every repo uses short Conventional Branch types (`feat/<name>`, never `feature/<name>`); unconverted git-flow repos also use `hotfix/*`."
 page_type: "reference"
 ---
 {/* projected from the authoring site; do not edit here */}
 Read the type and the scope from the branch name alone. No `git log` required.
-
-```mermaid
-%%{init: {"theme":"base","look":"handDrawn","themeVariables":{"primaryColor":"#123a36","primaryTextColor":"#f4efe6","primaryBorderColor":"#4fb3a9","lineColor":"#4fb3a9","secondaryColor":"#0b1d2a","tertiaryColor":"#16293a","clusterBkg":"#08151f","clusterBorder":"#4fb3a9","fontFamily":"'Geist Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif","fontSize":"14px"}}}%%
-%% Shape: parallel convergence. Boundary crossings: 0. Ranks: max 3.
-%% Aspect: ~3.5:1 (LR). Pass.
-flowchart LR
-  classDef src fill:#16293a,stroke:#e06b4a,stroke-width:2px,color:#f4efe6;
-  classDef ai fill:#16293a,stroke:#e06b4a,stroke-width:2px,color:#f4efe6;
-  classDef gate fill:#16293a,stroke:#e06b4a,stroke-width:2.5px,color:#f4efe6;
-  classDef hop fill:#16293a,stroke:#4fb3a9,stroke-width:2px,color:#f4efe6;
-  classDef host fill:#16293a,stroke:#4fb3a9,stroke-width:2px,color:#f4efe6;
-  classDef sink fill:#16293a,stroke:#f4efe6,stroke-width:2px,color:#f4efe6;
-  classDef auto fill:#16293a,stroke:#f4efe6,stroke-width:1.5px,color:#f4efe6;
-  classDef external fill:#16293a,stroke:#e6b35a,stroke-width:2px,color:#f4efe6;
-  Develop(["develop"])
-  Feature(["feature/&lt;issue&gt;-slug"])
-  PRDev{"PR to develop"}
-  PromoteBranch(["promote/&lt;version&gt;"])
-  PromotePR{"Promotion PR to main"}
-  Main(["main"])
-  Hotfix(["hotfix/slug"])
-
-  Develop --> Feature --> PRDev --> Develop
-  Develop -->|release commit| PromoteBranch --> PromotePR --> Main
-  Main --> Hotfix --> Main
-  Hotfix -.-> Develop
-
-  class Develop hop
-  class Feature hop
-  class PRDev,PromotePR gate
-  class PromoteBranch hop
-  class Main sink
-  class Hotfix hop
-
-  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#4FB3A9,stroke-width:2px;
-```
+The Live at Head decision defines the standard branch model.
+Repositories not yet converted still use `develop` and follow git-flow conventions.
 
 ## Which model applies
 
@@ -48,8 +14,8 @@ Every repo runs one of two branch models. Check the repo's default branch (`git 
 or the GitHub settings page). Never guess it from whatever branch happens to be checked out
 locally:
 
-- Default branch `develop` → the repo is on git-flow. Read [git-flow branch types](#git-flow-branch-types-repos-with-develop) below.
-- Default branch `main` → the repo uses trunk flow. Read [trunk-flow branch types](#trunk-flow-branch-types-conventional-branch) below.
+- Default branch `develop` → the repo is not yet converted. Read [git-flow branch types](#git-flow-branch-types-repos-with-develop) below.
+- Default branch `main` → read [standard branch types](#trunk-flow-branch-types-conventional-branch) below.
 
 ## Tiers
 
@@ -72,8 +38,8 @@ Setting `merge_tier` back to `standard` removes the queue ruleset in one apply; 
 | `develop` (git-flow) or `main` (trunk-flow) | The merge queue or native auto-merge | Protected; no direct pushes. |
 | `topic/<name>` | Several agents push directly | Force pushes are blocked; each push runs the fast checks. |
 | `green` | The automation App | Forward only; only the automation App moves it; no deletion. |
-| `promote/<version>` | The shared promotion workflow | Created at the newest release commit on `develop` that `main` lacks; accepted by the main source gate. |
-| `hotfix/<name>` | Unspecified in the sources | Branches from `main` and targets `main`; accepted by the main source gate. |
+| `promote/<version>` (unconverted git-flow) | The shared promotion workflow | Created at the newest release commit on `develop` that `main` lacks; accepted by the main source gate. |
+| `hotfix/<name>` (unconverted git-flow) | Unspecified in the sources | Branches from `main` and targets `main`; accepted by the main source gate. |
 
 ## Topic branches
 
@@ -94,9 +60,13 @@ Each deferred pull request needs a MERGE verdict. Then `green` moves. If checks 
 goes to the team chat and the CI-fix agent starts. After 15 minutes, a revert pull request opens
 with `gh pr revert` (label `auto-revert`) and lands through the bot lane. A CHANGES verdict
 after merge reverts at once. `green` only moves forward, and only the automation App moves it.
-Deploys read `green`, so a red default branch never deploys. First-party references track `main`; see [Dependency automation](/infrastructure/cicd/dependency-automation#first-party-pins).
+Deploys read `green`, so a red default branch never deploys. The Live at Head
+decision defines first-party references.
 
 ## Promotion
+
+This section describes the promotion flow for repositories that are not yet converted from git-flow.
+The Live at Head decision defines the standard flow.
 
 The shared workflow `_promotion-pr.yml` opens a promotion when a `chore(develop): release X`
 commit lands on `develop`. It also runs on every push to `main` and on the weekly cron. It selects
@@ -114,7 +84,8 @@ at the tag. See [CI/CD policy](/infrastructure/cicd/policy) for release rules.
 
 ## git-flow branch types (repos with `develop`)
 
-git-flow repos use the branch model below. [Git Town](https://www.git-town.com) starts branches. It is installed and configured globally (nix-managed `git-town.*` git config).
+This model applies to repositories that are not yet converted and still use `develop`.
+[Git Town](https://www.git-town.com) starts branches. It is installed and configured globally (nix-managed `git-town.*` git config).
 
 | Branch | Role | Gets changes by |
 | --- | --- | --- |
@@ -149,9 +120,8 @@ git-flow repos use the branch model below. [Git Town](https://www.git-town.com) 
 
 ## Trunk-flow branch types (Conventional Branch)
 
-Repos without a `develop` branch use trunk-based flow: no `hotfix/*` or release-please `develop`
-branch, and PRs squash-merge straight into `main` (see [PR
-conventions](/conventions/pr-conventions)).
+Repositories on the standard branch model use trunk flow and squash pull requests into `main` (see
+[PR conventions](/conventions/pr-conventions)).
 
 Branch names follow [Conventional Branch](https://conventional-branch.github.io): a short type
 prefix, a `/`, and a kebab-case description. The type matches the [commit
@@ -186,8 +156,8 @@ These match the [Conventional Commits](/conventions/commit-conventions) prefixes
 
 | Type | Use for |
 | --- | --- |
-| `feat/` | New capability, integration, or significant behavioral change. Maps to `feat:` commit → minor version bump. |
-| `fix/` | Bug fix, small improvement, config tweak, dependency bump. Maps to `fix:` commit → patch bump. |
+| `feat/` | New capability, integration, or significant behavioral change. |
+| `fix/` | Bug fix, small improvement, config tweak, dependency bump. |
 | `chore/` | Maintenance that does not affect users: formatting passes, internal refactors that change no behavior, repo hygiene. |
 | `docs/` | Documentation-only changes (`README.md`, `docs/`, `*.mdx`, comments). No code changes. |
 | `refactor/` | Code restructuring that intentionally changes neither behavior nor external API. |
@@ -197,9 +167,8 @@ These match the [Conventional Commits](/conventions/commit-conventions) prefixes
 | `perf/` | Performance improvements that change neither behavior nor API. |
 | `style/` | Pure formatting (whitespace, semicolons). Almost always swallowed into `chore` or `refactor`; rare. |
 
-If two types fit, pick the one that produces the right version bump. `feat:` → minor, `fix:` →
-patch, everything else → no version bump (per
-[release-please](https://github.com/googleapis/release-please) defaults).
+If two types fit, pick the one that best names the change. See [CI/CD
+policy](/infrastructure/cicd/policy) for artifact release flow.
 
 ## Why short forms
 
@@ -240,6 +209,6 @@ nor `release/`.
   title="CI/CD policy"
   icon="scale-balanced"
   href="/infrastructure/cicd/policy">
-  How `feat:` and `fix:` translate into release-please version bumps once the branch merges.
+  Release-please flow for eligible artifacts.
 </Card>
 </CardGroup>

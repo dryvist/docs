@@ -45,9 +45,9 @@ rather than schema enforcement.
 
 ## Action and source pin policy
 
-First-party references track `main`; see [First-party pins](#first-party-pins). Third-party actions use a full
-commit SHA with a trailing `# vX.Y.Z` comment. The enterprise `Workflow Policy` check enforces both rules: a
-first-party `uses:` must end in `@main`, a major tag `@vN`, or a 40-hex SHA. The org scanners enforce the rest:
+The Live at Head decision defines first-party references.
+Third-party actions use a full commit SHA with a trailing `# vX.Y.Z` comment. The org scanners enforce
+the rest:
 
 - **zizmor.** Third-party actions are hash-pinned.
 - **CodeQL.** Code scanning default setup on public repos only (free; private repos excluded to
@@ -72,17 +72,25 @@ keeps the `local>dryvist/.github` and `github>dryvist/.github` entry points. It 
 `config:recommended` with the master preset. Its
 [`renovate-presets.json`](https://github.com/dryvist/.github/blob/main/renovate-presets.json)
 re-exports the JacobPEvans master preset unchanged; dryvist/.github owns no separate policy.
-Consumer configs extend the shared preset, then list only repo-specific holds.
+The Live at Head decision defines how repository
+configs extend the shared presets.
 The `ansible-proxmox-ai` LiteLLM package rule keeps a seven-day hold in
 [`renovate.json`](https://github.com/dryvist/ansible-proxmox-ai/blob/main/renovate.json).
 A contract test protects that value.
+
+## Renovate runners
+
+The hosted Renovate App opens pull requests in `dryvist`, `jpe-nix`, `JacobPEvans-ai`, `jpe-ai-agents`,
+and `jpe-ansible`. A scheduled self-hosted workflow in
+[`JacobPEvans/.github`](https://github.com/JacobPEvans/.github) serves the public repositories of
+`JacobPEvans`, `jpe-ansible`, `jpe-cribl`, `jpe-splunk`, and `jpe-openbao-plugin-secrets`.
 
 ## Schedule and grouping
 
 For third-party updates, the shared schedule is Saturday 00:00–05:59 in `America/Indiana/Indianapolis`.
 Renovate's built-in `group:allNonMajor` opens one pull request per repository for minor, patch, and digest
-updates; each major update opens its own pull request. First-party references track `main`, so they get no
-bump pull requests.
+updates; each major update opens its own pull request. A first-party dependency update opens its own pull
+request at any time.
 The shared preset sets `prCreation` to `not-pending`, so Renovate waits for
 branch status checks to finish before it creates a pull request.
 
@@ -98,7 +106,8 @@ Vulnerability alerts keep a one-day hold.
 | First-party updates from the listed owners | None | Auto-merge after required checks pass; open at any time |
 | Vulnerability alerts | 1 day | Auto-merge after required checks pass; alerts may open at any time |
 
-Major updates stay manual in `dryvist/ansible-*` and `dryvist/nix-ai`, whatever the package.
+Renovate performs each automatic merge itself: `platformAutomerge` is `false`. Major updates stay manual in
+`dryvist/ansible-*` and `dryvist/nix-ai`, whatever the package.
 
 The complete trust tiers live in
 [`SECURITY.md`](https://github.com/JacobPEvans/.github/blob/main/SECURITY.md#dependency-trust).
@@ -107,6 +116,9 @@ The shared policy sets `minimumReleaseAgeBehaviour` to `timestamp-optional` for
 lock-file maintenance and digest updates. Updates without a release timestamp can proceed, while third-party dated releases retain their configured age hold. See the
 [shared Renovate policy](https://github.com/JacobPEvans/.github/blob/main/renovate-presets.json).
 
+The shared preset sets no release-age hold on lock-file maintenance. The Live at Head
+decision defines its weekly window.
+
 The shared preset turns off npm lock-file maintenance so package-manager
 guardrails remain authoritative. It also turns off Terraform/OpenTofu
 lock-file maintenance because provider pins and their lock entries must move
@@ -114,20 +126,21 @@ together in ordinary updates.
 
 ## First-party pins
 
-A reference to a first-party repository names `main`: an Ansible collection source, a reusable workflow
-`uses:`, a `nix run` or flake input, or a script's ref. It carries no version pin, no SHA, no Renovate
-annotation, and gets no bump pull request. A flake lock file still records the exact revision.
-
-Every change that lands on a first-party `main` must work for every consumer at once. A breaking change
-lands together with its consumer fixes. Simplify an older tag or SHA pin to `main` when you next change that file.
-Release tags exist for outside users.
+The Live at Head decision defines first-party refs,
+consumer compatibility, and release tags.
 
 ## Nix flake locks
 
-Nix repos also extend the shared [`renovate-nix` preset](https://github.com/JacobPEvans/.github/blob/main/renovate-nix.json).
-Renovate's `nix` manager and `lockFileMaintenance` relock `flake.lock` in the Saturday window.
-The shared presets set no `minimumReleaseAge` on `lockFileMaintenance`, so Nix
-lock-file maintenance has no release-age hold.
+Nix-specific Renovate settings live in the shared
+[`renovate-nix.json`](https://github.com/JacobPEvans/.github/blob/main/renovate-nix.json) preset.
+Renovate's `nix` manager and `lockFileMaintenance` update `flake.lock`. The
+Live at Head decision defines the lock-refresh schedule and
+which flake inputs stay on that schedule.
+
+The flake lock check, `_flake-lock-fresh.yml`, stays in place. Repositories run it only when the repository
+variable `FLAKE_LOCK_FRESH` is `"true"`: they pass `flake_lock_max_age_days: 30` to the shared gate, or gate
+their local job on that variable. It checks owned inputs, and with an age above `0` also root GitHub inputs.
+
 In Nix repositories, Go directive and toolchain bumps come in their own
 review-required PRs.
 

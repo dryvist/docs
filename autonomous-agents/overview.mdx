@@ -87,31 +87,29 @@ The convergent model:
 
 ## Three profiles
 
-Profiles are defined once in `nix-ai` and rendered to all three tools by the
-existing formatter layer. See [nix-ai](/nix/nix-ai) for the rendering pipeline.
+Profiles are defined once in `nix-ai` and rendered by the existing formatter
+layer. Antigravity gets only the `interactive` profile. See [nix-ai](/nix/nix-ai) for the rendering pipeline.
 
 - **`interactive`**
   - **Where:** Mac host (unchanged)
   - **Claude:** current allow/ask/deny + auto mode
   - **Codex:** `workspace-write` + approvals
-  - **Antigravity:** `auto_edit`
+  - **Antigravity:** Auto Mode (`agentMode: "auto"`) with native permission rules and the agent guard
 - **`autonomous`**
   - **Where:** inside containers ONLY
   - **Claude:** `bypassPermissions` + ~10-entry residual deny; `claude -p --bare --dangerously-skip-permissions`
   - **Codex:** `approval_policy="never"`, `sandbox_mode="danger-full-access"` (the container IS the boundary; nested bwrap needs a seccomp profile that permits user namespaces)
-  - **Antigravity:** `--dangerously-skip-permissions`, its own sandbox off
+  - **Antigravity:** not rendered
 - **`ci`**
   - **Where:** Actions runners
   - **Claude:** `autonomous` + JSON output overlay
   - **Codex:** same
-  - **Antigravity:** same
+  - **Antigravity:** not rendered
 
-One exception breaks the "configs only, no flags" shape. Antigravity has no
-settings key that can carry the posture. Its predecessor hard-errors on the
-equivalent key and refuses to start. So every autonomous `agy` run must pass
-`--dangerously-skip-permissions` on the command line, and the launcher asserts
-the flag is present. The rendered settings block for it exists for parity, not
-effect.
+No Antigravity setting can carry the autonomous posture, so
+`nix-ai` renders no autonomous or `ci` profile for it. The agent sandbox can
+still install `agy`, but no plugin or job calls it autonomously. A manual
+headless run must pass `--dangerously-skip-permissions` on the command line.
 
 ## What happens to the 640 entries
 
