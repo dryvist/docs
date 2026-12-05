@@ -1,6 +1,6 @@
 ---
 title: "CI/CD policy"
-description: "Check placement, deferred checks, the post-merge workflow, automatic reverts, and release rules."
+description: "Check placement, deferred checks, post-merge flow, automatic reverts, and artifact releases."
 page_type: "reference"
 ---
 {/* projected from the authoring site; do not edit here */}
@@ -17,7 +17,7 @@ flowchart LR
   classDef sink fill:#16293a,stroke:#f4efe6,stroke-width:2px,color:#f4efe6;
   classDef auto fill:#16293a,stroke:#f4efe6,stroke-width:1.5px,color:#f4efe6;
   classDef external fill:#16293a,stroke:#e6b35a,stroke-width:2px,color:#f4efe6;
-  Commit([fix: / feat: commit])
+  Commit([Artifact change])
   Release([release-please<br/>opens the release pull request])
   Published([Published release<br/>permanent, never edited])
 
@@ -44,7 +44,7 @@ signed-commit attribution. This page covers everything else.
 | Merge queue | Heavy checks once on the merged result; verifies the pull request head verdict without a model call. | Not used |
 | After merge | Heavy checks and review for tiny and land-first; post-merge workflow settles deferred items. | Heavy checks and review for tiny and land-first; post-merge workflow settles deferred items. |
 | Nightly | Full matrix and end-to-end tests on branch `green`. | Full matrix and end-to-end tests on branch `green`. |
-| Promotion pull request | Full CI tier on the promotion head. | Full CI tier on the promotion head. |
+| Promotion pull request in an unconverted git-flow repository | Full CI tier on the promotion head. | Full CI tier on the promotion head. |
 | Release pull request | Mapped bot checks; no heavy checks. | Mapped bot checks; no heavy checks. |
 
 ## Fast checks
@@ -82,11 +82,16 @@ If they fail:
 
 A `CHANGES` verdict after merge reverts at once. `green` only moves forward, and only the
 automation App moves it. Deploys and pin bumps read `green`, so a red default branch never deploys
-and never spreads. Promotion selection follows the release commit on `develop` that `main` lacks.
+and never spreads. In unconverted git-flow repositories, promotion selection follows the release
+commit on `develop` that `main` lacks.
 
 ## Required checks
 
-Required status checks on the default branch are `gate / Merge Gate` and `AI Merge Gate`.
+The required merge-gate check is `gate / Merge Gate`. Repository-owned jobs appear in `gate.needs`, and the
+gate runs only when none of them fail or are cancelled. Repositories not yet converted require the name
+`Merge Gate` from a separate summary job. [GitHub org governance](/infrastructure/repos/tofu-github)
+documents where each owner configures its required check. The
+Live at Head decision defines the break-glass path.
 
 The `AI Merge Gate` check runs on the pull request head and is posted by the reviewer App. The
 ruleset accepts the check only from that App. The reviewer model comes from a different model
@@ -98,14 +103,17 @@ its verdict.
 
 ## Releases
 
+The Live at Head decision defines which artifacts use
+release-please. Repositories not yet converted still run it.
+
 Treat published releases as permanent. Once a release is promoted from draft to published, do not
 modify or delete it, ever. GitHub technically allows edits and deletions. The policy here forbids
 it. If a correction is needed, create a new release.
 
 - Open releases as **drafts** until fully complete (all assets uploaded, notes finalized).
 - Promote draft to published only when everything is ready.
-- Every repo uses [release-please](https://github.com/googleapis/release-please) for automated
-  version bumps:
+- Repositories that use [release-please](https://github.com/googleapis/release-please) automate
+  artifact version bumps:
   - **Patch** bumps come from `fix:` commits
   - **Minor** bumps come from `feat:` commits
   - **Major** bumps are **human-initiated only**: edit `.release-please-manifest.json` manually. The
@@ -143,8 +151,9 @@ See [No scripts in non-script files](/conventions/no-scripts) for the full rule.
 
 ## Required merge gate
 
-See [Required checks](#required-checks) for the two required checks.
-
+See [Required checks](#required-checks) for the current workflow. The Live at Head
+decision defines the standard. [GitHub org
+governance](/infrastructure/repos/tofu-github) documents the per-owner check configuration.
 
 The pull request merge lifecycle is documented in [PR conventions](/conventions/pr-conventions).
 
@@ -214,15 +223,17 @@ and in the merge queue for hot repositories; `preflight` can run them early on h
 
 The selector fails closed on an unmapped path. An unmapped `.github/` path may
 select no scenario. To get full coverage for such a path, a caller maps it into
-every scenario filter. Required contracts and selected Molecule scenarios stay
-inside the same `Merge Gate`. Selector, contract, or required-check failures
-fail that gate. A role without a Molecule scenario may use
-`molecule_contract_filters` only when its contract test runs inside the gate.
+every scenario filter. Required contracts and selected Molecule scenarios feed
+the merge gate. Selector, contract, or required-check failures block the merge.
+A role without a Molecule scenario may use `molecule_contract_filters` only when
+its contract test feeds the gate.
 
-Promotion pull requests run the full CI tier on their head. See [Branch conventions](/conventions/branch-conventions#promotion) for how the shared workflow chooses and opens a promotion.
+Promotion pull requests in unconverted git-flow repositories run the full CI tier on their head. See
+[Branch conventions](/conventions/branch-conventions#promotion) for how the shared workflow chooses and opens
+a promotion.
 
 On normal and guarded changes, Data Contract selects scope from the event and runs independently from shared
-lint. The Merge Gate waits for contract, shared CI, and selected Molecule results. `ansible-proxmox-apps` maps
+lint. The merge gate waits for contract, shared CI, and selected Molecule results. `ansible-proxmox-apps` maps
 its dependency manifest and contract workflows to required contract jobs; its local Molecule harness uses the
 default smoke scenario.
 
@@ -302,16 +313,8 @@ caller.
 
 ### Flake input freshness
 
-The reusable [`_flake-lock-fresh.yml` workflow](https://github.com/JacobPEvans/.github/blob/main/.github/workflows/_flake-lock-fresh.yml)
-accepts the numeric `max_age_days` input. `max_age_days` defaults to `0`, which disables the age
-check for root GitHub
-inputs; the owned-input freshness check still runs. Set `max_age_days: 30` to check for updates
-older
-than 30 days on each locked ref.
-
-The shared `_ci-gate.yml` in `JacobPEvans/.github` takes `flake_lock_max_age_days` (default `0`).
-Above
-zero, it runs the same check as a `Flake Lock Fresh` job and the merge gate waits for it.
+The [Dependency automation](/infrastructure/cicd/dependency-automation#nix-flake-locks) page
+documents the freshness input and repository opt-in.
 
 ### Secret scans
 

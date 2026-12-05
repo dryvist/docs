@@ -91,6 +91,38 @@ Qwen and Antigravity also use it through their command-line and IDE surfaces.
 Antigravity (`agy`) is the Gemini-family harness; it is not a second Gemini
 MCP identity. Hermes uses the same Splunk connection.
 
+### Antigravity (`agy`) configuration
+
+[nix-agy](https://github.com/jpe-nix/nix-agy) is a stand-alone Home Manager
+flake for the `agy` command-line tool. With no options set it renders only the
+upstream defaults: `$schema` and Auto Mode (`agentMode: "auto"`). It validates
+`~/.gemini/antigravity-cli/settings.json` against a vendored copy of the
+settings schema, renders MCP servers with the `serverUrl` field, and writes hooks
+to `~/.gemini/config/hooks.json`, which every Antigravity surface reads.
+
+nix-ai keeps every value of its own in
+[`modules/antigravity-cli-config.nix`](https://github.com/jpe-nix/nix-ai/blob/develop/modules/antigravity-cli-config.nix)
+and passes it to nix-agy as an option. That file holds the trusted workspaces,
+the native `command(...)` permission rules and the router base URL. It also
+selects the MCP servers from the shared catalog. The
+Antigravity IDE module skips `mcp_config.json` while the command-line module is
+enabled, so the two never write that file at once.
+
+The same module turns on nix-agy's agent guard, one `PreToolUse` hook named
+`agyAgentGuard`:
+
+- `guards.swarmPolicy = "explicit-command-only"`: a session starts a swarm only
+  when the user's own request begins with `/swarm`.
+- `guards.preventModelEscalation = true`: a session never launches a subagent,
+  workflow or nested `agy` run on a model ranked higher than its own, even under
+  `/swarm`. The order comes from `guards.modelRanks`, cheapest first. A model
+  missing from the list ranks highest, so the guard fails closed. A
+  nested `agy` command must name its model, so a session cannot run
+  `agy --help` through its shell tool.
+
+nix-ai renders no autonomous Antigravity profile. The agent sandbox can still
+install `agy`, but no plugin or job calls it autonomously.
+
 
 ### On-demand MCP servers
 
@@ -112,7 +144,12 @@ A repository attaches on-demand servers through its skill groups instead of list
 them by hand. `programs.agentSkills.groupMcpServers` maps a group to server names
 (default `homelab` → `zammad`; `ai` → `fabric`, `grep`, `time`, `token-meter`). The
 shared `authoring` category includes the `agent-builder` and `skill-builder`
-skills for distribution to each supported harness. The direnv linker merges
+skills for distribution to each supported harness. The `sdlc` category holds the
+planning, goal, design, implementation, testing, verification and review skills.
+Every session lists it, and the model can invoke its skills (such as
+`goal-prompt`, `plan`, `craft-goal` and `orchestrate`) without a manual command; see
+[the always-listed skills](https://github.com/jpe-nix/nix-ai/blob/develop/modules/claude/always-listed-skills.nix).
+The direnv linker merges
 the selected server names with any `AGENTS.md` `mcp-servers:` frontmatter. The result
 goes into the managed part of an untracked `.mcp.json`. Ten rarely used Zammad tools stay denied by
 bare-name permission rules so their schemas never reach context even when the server
